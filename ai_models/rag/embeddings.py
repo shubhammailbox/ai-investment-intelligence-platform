@@ -7,7 +7,7 @@ from typing import List
 What is the job of this file?
 Suppose your library has 1000 books, someone walks in and ask do you have 
 any book on investing. Now shall we read all 1000 books everytime? No. We will organise.
-This is what this file is doing - prepare the library before sutomer arrives.
+This is what this file is doing - prepare the library before customer arrives.
 
 Documents --> Embedding Model --> Document Vectors --> FAISS Database
 

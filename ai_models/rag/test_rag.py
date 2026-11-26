@@ -31,8 +31,11 @@ from ai_models.rag.embeddings import create_vector_store
 from ai_models.rag.pipeline.rag_pipeline import build_full_rag_pipeline
 
 from ragas import evaluate
-from ragas.metrics import Faithfulness, ResponseRelevancy
-from datasets import Dataset
+from ragas.dataset_schema import EvaluationDataset, SingleTurnSample
+from ragas.metrics import (Faithfulness,
+                           ResponseRelevancy,
+                           LLMContextPrecisionWithReference,
+                            )
 from langchain_openai import OpenAIEmbeddings
 
 def main():
@@ -47,26 +50,39 @@ def main():
     #query = "What are key investing principles?"
     #query = "How can I find multibagger stocks?"
     #query = "How can I invest in US markets for Vanguard ETF's"
-    query = "How should I build a long term portfolio for moderate investor type?"
+    # query = "How should I build a long term portfolio for moderate investor type?"
+    query = "What does diversification mean for a long term investment portfolio?"
+
+    reference_answer = """
+    A diversified long term portfolio should include equity, 
+    debt mutual funds, and international equity exposure across
+    asset classes and geographies.
+
+    """
 
     # Run pipeline where we are retrieving as well
     answer, docs = build_full_rag_pipeline(query, vector_store)
 
-    # Adding Evaluation Block as we need to check if LLM is hallucinating 
-    data = {
-    "question": [query],
-    "answer": [answer],
-    "contexts": [[doc.page_content for doc in docs]]
-            }
+    # Adding Context precision as well
+    sample = SingleTurnSample(
+    user_input=query,
+    response=answer,
+    retrieved_contexts=[doc.page_content for doc in docs],
+    reference=reference_answer,
+)
 
-    dataset = Dataset.from_dict(data)
+    dataset = EvaluationDataset(samples=[sample])
 
     # Step: Run evaluation
     embeddings = OpenAIEmbeddings()
 
     result = evaluate(
         dataset,
-        metrics=[Faithfulness(),ResponseRelevancy()],
+        metrics=[
+        Faithfulness(),
+        ResponseRelevancy(),
+        LLMContextPrecisionWithReference(),
+                ],
         embeddings=embeddings
             )
     

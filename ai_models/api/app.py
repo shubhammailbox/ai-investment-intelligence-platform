@@ -1,5 +1,7 @@
 """
-Keeping the FastAPI application layer modular. app.py is the application entry point. 
+Keeping the FastAPI application layer modular. 
+
+app.py is the application entry point. 
 It loads environment configuration for local development, creates the FastAPI application 
 with the API metadata, and registers the API router. 
 The actual endpoint definitions are kept separately in routes.py, 

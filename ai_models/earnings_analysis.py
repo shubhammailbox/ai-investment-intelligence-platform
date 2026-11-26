@@ -1,49 +1,93 @@
+
 import json
 
-def analyze_transcript(transcript_data):    
-    """
-    Analyzes an earnings call transcript and extracts key investment signals.
-    This script takes a transcript, runs it through a function that looks for growth and risk keywords, and then returns structured insights.
+from langchain_openai import ChatOpenAI
+from pydantic import BaseModel
+from typing import Literal
 
-    Parameters:
-        transcript_data (dict): Contains company name and transcript text
+from dotenv import load_dotenv
+
+load_dotenv()
+
+class EarningsAnalysis(BaseModel):
+      company: str
+      # Literal limits the allowed values to Positive, Neutral or Negative
+      outlook: Literal["Positive", "Neutral", "Negative"]
+      summary: str
+      growth_signals: list[str]
+      risk_signals: list[str]
+
+def analyze_transcript(transcript_data: dict) -> dict:
+
+    """
+    Analyze management commentary using an LLM
+
+    Args:
+        transcript_data: Dictionary containing company and transcript.
 
     Returns:
-        dict: Structured insights including:
-            - company
-            - confidence level
-            - growth signals
-            - risk signals    
+        Dictionary containing strcutured earnings insights.
+
     """
 
-    text = transcript_data["transcript"].lower()
+    # creates the ChatOpenAI client
+    llm = ChatOpenAI(
+        model="gpt-4o-mini",
+        temperature=0
+    )
 
-    result = {
-        "company": transcript_data["company"],
-        "confidence": "Neutral",
-        "growth_signals": [],
-        "risk_signals": []
-    }
+    # Extracts company and transcript from the dictionary
+    company = transcript_data["company"]
+    transcript = transcript_data["transcript"]
 
-    # Simple keyword-based AI (v1)
-    if "strong" in text or "growth" in text:
-        result["confidence"] = "High"
-        result["growth_signals"].append("Positive growth commentary")
+    # Building the prompt using f-string
+    prompt = f"""
+    You are an equity research analyst at Dhyanful Finance.
 
-    if "risk" in text or "uncertainty" in text:
-        result["risk_signals"].append("Risk mentioned by management")
+    Analyse the following earnings commentary for {company}.
 
-    return result
+    Identify:
+    1. Growth opportunities
+    2. Business risks
+    3. Management's overall outlook
 
+    Use only the supplied commentary.
+    Do not invent financial figures or forecasts.
 
-# Test
+    Commentary:
+    {transcript}
+    """
+
+    #response = llm.invoke(prompt)
+    #print(response.content)
+
+    # Configures structured output using EarningsAnalysis
+    structured_llm = llm.with_structured_output(EarningsAnalysis)
+
+    # Calls the LLM with invoke()
+    response = structured_llm.invoke(prompt)
+
+    # Receives a pydantic object and print its contents
+    print(type(response))
+
+    # model_dump() converts the Pydantic model into a Python dictionary. 
+    # BaseModel provides schema-based validation and methods such as model_dump().
+    print(response.model_dump())
+
+    # return a dictionary
+    return response.model_dump()
+
 if __name__ == "__main__":
 
-    sample = {
-        "company": "AAPL",
-        "transcript": "The company reported strong growth but highlighted risks due to macroeconomic conditions."
+        # creating a sample dictionary
+        sample = {
+        "company": "INFY",
+        "transcript": (
+            "AI services demand remains strong, but "
+            "discretionary client spending is slowing "
+            "due to macroeconomic uncertainty."
+        )
     }
-
-    analysis = analyze_transcript(sample)
-
-    print(json.dumps(analysis, indent=2))
+        # calls the function
+        analyze_transcript(sample)
+        
