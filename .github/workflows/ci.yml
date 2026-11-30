@@ -16,3 +16,9 @@ jobs:
 
       - name: Check Python version
         run: python3 --version
+
+      - name: Checkout source code
+        uses: actions/checkout@v4
+
+      - name: List project files
+        run:  ls -la
